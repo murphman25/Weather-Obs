@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HLL Weather Obs</title>
+<meta name="theme-color" content="#13202D">
+<meta name="description" content="Aviation weather observation log with CSV export. High Latitude Logistics.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <img src="icons/icon-192.png" alt="" class="logo">
+  <div class="brand">
+    <div class="brand-name">WEATHER OBS</div>
+    <div class="brand-sub" id="hdrCamp">—</div>
+  </div>
+  <div class="utc" id="utcClock" title="Current UTC time">0000Z</div>
+</header>
+
+<div class="status" id="schedStatus" hidden></div>
+
+<main>
+<!-- ================= NEW / EDIT OB ================= -->
+<section id="view-ob" class="view active">
+  <form id="obForm" autocomplete="off" novalidate>
+    <div class="form-head">
+      <h1 id="obTitle">New observation</h1>
+      <button type="button" class="btn ghost small" id="obWindowBtn">Start 10-min ob</button>
+    </div>
+    <div class="window" id="obWindow" hidden></div>
+
+    <fieldset class="card">
+      <legend>Date / time <span class="unit">UTC</span></legend>
+      <div class="row">
+        <label class="f grow">Date
+          <input type="date" name="date" required>
+        </label>
+        <label class="f w-time">Time
+          <input type="text" name="time" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="1500" required>
+        </label>
+        <button type="button" class="btn ghost small self-end" id="nowBtn">Now</button>
+      </div>
+    </fieldset>
+
+    <fieldset class="card">
+      <legend>Wind</legend>
+      <div class="seg" data-name="windMode">
+        <button type="button" data-v="dir" class="on">Direction</button>
+        <button type="button" data-v="var">Variable</button>
+        <button type="button" data-v="calm">Calm</button>
+      </div>
+      <div class="row">
+        <label class="f" id="dirWrap">Dir <span class="unit">°M</span>
+          <input type="text" name="windDir" inputmode="numeric" maxlength="3" placeholder="170">
+          <span class="hint" id="trueDir"></span>
+        </label>
+        <label class="f" id="spdWrap">Speed <span class="unit">kt</span>
+          <input type="text" name="windSpd" inputmode="numeric" maxlength="3" placeholder="25">
+          <span class="hint">10-min average</span>
+        </label>
+        <label class="f" id="gstWrap">Gusts <span class="unit">kt</span>
+          <input type="text" name="windGust" inputmode="numeric" maxlength="3" placeholder="—">
+          <span class="hint">peak during ob</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="card">
+      <legend>Visibility</legend>
+      <div class="seg" data-name="visMode">
+        <button type="button" data-v="gt10" class="on">&gt; 10 km</button>
+        <button type="button" data-v="km">km</button>
+        <button type="button" data-v="m">metres</button>
+      </div>
+      <label class="f" id="visWrap" hidden>Poorest visibility <span class="unit" id="visUnit">km</span>
+        <input type="text" name="visVal" inputmode="decimal" maxlength="5">
+        <span class="hint" id="visHint"></span>
+      </label>
+    </fieldset>
+
+    <fieldset class="card">
+      <legend>Present weather</legend>
+      <div class="chips" id="wxChips">
+        <button type="button" data-v="nil">nil</button>
+        <button type="button" data-v="sn">sn <small>snow</small></button>
+        <button type="button" data-v="drsn">drsn <small>drifting</small></button>
+        <button type="button" data-v="blsn">blsn <small>blowing</small></button>
+        <button type="button" data-v="ic">ic <small>ice crystals</small></button>
+        <button type="button" data-v="mist">mist <small>1–5 km</small></button>
+        <button type="button" data-v="fog">fog <small>&lt; 1 km</small></button>
+      </div>
+      <label class="f">Other / detail
+        <input type="text" name="wxText" placeholder="e.g. light sn">
+      </label>
+    </fieldset>
+
+    <fieldset class="card">
+      <legend>Cloud <span class="unit">lowest first, max 3</span></legend>
+      <div id="cloudRows"></div>
+      <div class="row">
+        <button type="button" class="btn ghost small" id="addCloud">+ Layer</button>
+        <button type="button" class="btn ghost small" id="skcBtn">Sky clear</button>
+      </div>
+      <div class="hint" id="ceilHint"></div>
+    </fieldset>
+
+    <fieldset class="card">
+      <legend>Temperature &amp; pressure</legend>
+      <div class="row">
+        <label class="f">Temp <span class="unit">°C</span>
+          <div class="sign-wrap">
+            <button type="button" class="sign" id="tempSign" aria-label="Toggle sign">−</button>
+            <input type="text" name="temp" inputmode="numeric" maxlength="3" placeholder="10">
+          </div>
+          <span class="hint" id="tempHint">whole degrees</span>
+        </label>
+        <label class="f">Station P <span class="unit">mb</span>
+          <input type="text" name="stnP" inputmode="decimal" maxlength="6" placeholder="996">
+          <span class="hint" id="qnhHint"></span>
+        </label>
+      </div>
+      <div class="sub-label">Tendency <span class="unit">last hour</span> <span class="hint inline" id="tendHint"></span></div>
+      <div class="seg" data-name="tend">
+        <button type="button" data-v="rising">Rising</button>
+        <button type="button" data-v="steady">Steady</button>
+        <button type="button" data-v="falling">Falling</button>
+      </div>
+    </fieldset>
+
+    <fieldset class="card">
+      <legend>Surface definition</legend>
+      <div class="sub-label">Contrast</div>
+      <div class="seg" data-name="contr">
+        <button type="button" data-v="nil">nil</button>
+        <button type="button" data-v="poor">poor</button>
+        <button type="button" data-v="moderate">mod</button>
+        <button type="button" data-v="good">good</button>
+      </div>
+      <div class="sub-label">Horizon</div>
+      <div class="seg" data-name="horiz">
+        <button type="button" data-v="nil">nil</button>
+        <button type="button" data-v="poor">poor</button>
+        <button type="button" data-v="moderate">mod</button>
+        <button type="button" data-v="good">good</button>
+      </div>
+    </fieldset>
+
+    <fieldset class="card">
+      <legend>Remarks</legend>
+      <div class="chips small" id="rmkChips">
+        <button type="button" data-t="Sun disk visible.">Sun disk visible</button>
+        <button type="button" data-t="Sun disk not visible.">Sun disk not visible</button>
+        <button type="button" data-t="Vis ___ m in blsn.">Vis … in blsn</button>
+        <button type="button" data-t="___ gusts of ___+ kt last hour.">Gusts last hour</button>
+        <button type="button" data-t="Lenticulars to the ___.">Lenticulars</button>
+        <button type="button" data-t="Orographic stratus ___.">Orographic St</button>
+        <button type="button" data-t="As with halo.">As with halo</button>
+      </div>
+      <textarea name="remarks" rows="3" placeholder="Anything important for a safe landing"></textarea>
+    </fieldset>
+
+    <fieldset class="card">
+      <legend>Observer</legend>
+      <label class="f w-init">Initials
+        <input type="text" name="initials" maxlength="4" autocapitalize="characters" required>
+      </label>
+    </fieldset>
+
+    <div class="msgs" id="obMsgs"></div>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="cancelEdit" hidden>Cancel</button>
+      <button type="button" class="btn danger" id="deleteOb" hidden>Delete</button>
+      <button type="submit" class="btn primary grow" id="saveOb">Save observation</button>
+    </div>
+  </form>
+</section>
+
+<!-- ================= LOG ================= -->
+<section id="view-log" class="view">
+  <div class="form-head">
+    <h1>Log</h1>
+    <select id="logMonth" aria-label="Month"></select>
+  </div>
+  <p class="hint">Times UTC. Wind direction °M. Tap a row to edit.</p>
+  <div class="table-wrap">
+    <table class="log" id="logTable"></table>
+  </div>
+  <p class="empty" id="logEmpty" hidden>No observations yet.</p>
+</section>
+
+<!-- ================= EXPORT ================= -->
+<section id="view-export" class="view">
+  <h1>Export</h1>
+  <fieldset class="card">
+    <legend>CSV</legend>
+    <div class="row">
+      <label class="f grow">From <span class="unit">UTC date</span><input type="date" id="expFrom"></label>
+      <label class="f grow">To<input type="date" id="expTo"></label>
+    </div>
+    <div class="chips small" id="expQuick"></div>
+    <label class="check"><input type="checkbox" id="expExtras" checked> Include extra columns (QNH, true wind, split cloud layers, ceiling, camp)</label>
+    <p class="hint" id="expCount"></p>
+    <div class="actions">
+      <button type="button" class="btn ghost grow" id="shareCsv" hidden>Share CSV</button>
+      <button type="button" class="btn primary grow" id="dlCsv">Download CSV</button>
+    </div>
+  </fieldset>
+  <fieldset class="card">
+    <legend>Column order</legend>
+    <p class="hint mono" id="colList"></p>
+  </fieldset>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<section id="view-settings" class="view">
+  <h1>Settings</h1>
+  <form id="setForm" autocomplete="off">
+  <fieldset class="card">
+    <legend>Camp</legend>
+    <label class="f">Camp name <input type="text" name="camp"></label>
+    <label class="f">Period (form header) <input type="text" name="period" placeholder="January 2027"></label>
+    <label class="f">Position <input type="text" name="position" placeholder="S75 40, W106 00"></label>
+    <div class="row">
+      <label class="f grow">Skiway elevation
+        <input type="text" name="elev" inputmode="decimal" placeholder="needed for QNH">
+      </label>
+      <label class="f w-unit">Unit
+        <select name="elevUnit"><option value="ft">ft</option><option value="m">m</option></select>
+      </label>
+    </div>
+    <label class="f">Magnetic declination <span class="unit">° E positive</span>
+      <input type="text" name="decl" inputmode="decimal" placeholder="51">
+      <span class="hint">True = Magnetic + declination. Thwaites ≈ +51 (approx. — confirm with base).</span>
+    </label>
+    <label class="f w-init">Default initials <input type="text" name="initials" maxlength="4" autocapitalize="characters"></label>
+  </fieldset>
+
+  <fieldset class="card">
+    <legend>Ob schedule</legend>
+    <label class="f">Reminder
+      <select name="interval">
+        <option value="0">Off</option>
+        <option value="1">Hourly</option>
+        <option value="4">Every 4 h</option>
+        <option value="6">Every 6 h</option>
+        <option value="12">Every 12 h</option>
+        <option value="24">Daily</option>
+      </select>
+    </label>
+    <label class="f" id="anchorWrap"><span id="anchorLabel">Time</span> <span class="unit">UTC</span>
+      <input type="text" name="anchor" inputmode="numeric" maxlength="4" placeholder="0000">
+      <span class="hint" id="anchorHint"></span>
+    </label>
+    <button type="button" class="btn ghost small" id="notifBtn">Enable notifications</button>
+    <p class="hint">Reminders fire while the app is open or recently backgrounded. Android may pause a closed web app, so the status bar on top is the reliable check.</p>
+  </fieldset>
+  </form>
+
+  <fieldset class="card">
+    <legend>Data</legend>
+    <p class="hint" id="dataInfo"></p>
+    <div class="actions wrap">
+      <button type="button" class="btn ghost" id="backupBtn">Backup (JSON)</button>
+      <label class="btn ghost">Restore<input type="file" id="restoreFile" accept="application/json,.json" hidden></label>
+      <button type="button" class="btn danger" id="clearBtn">Delete all</button>
+    </div>
+  </fieldset>
+  <p class="foot">High Latitude Logistics · <span id="ver"></span></p>
+</section>
+</main>
+
+<nav class="tabs">
+  <button data-view="ob" class="on"><span class="ti">+</span>Ob</button>
+  <button data-view="log"><span class="ti">≡</span>Log</button>
+  <button data-view="export"><span class="ti">⇩</span>Export</button>
+  <button data-view="settings"><span class="ti">⚙</span>Settings</button>
+</nav>
+<div class="toast" id="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
