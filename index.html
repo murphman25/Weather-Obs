@@ -33,20 +33,20 @@
     </div>
     <div class="window" id="obWindow" hidden></div>
 
-    <fieldset class="card">
+    <fieldset class="card" data-help="datetime">
       <legend>Date / time <span class="unit">UTC</span></legend>
       <div class="row">
         <label class="f grow">Date
           <input type="date" name="date" required>
         </label>
         <label class="f w-time">Time
-          <input type="text" name="time" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="1500" required>
+          <input type="text" name="time" inputmode="numeric" maxlength="5" placeholder="15:00" required>
         </label>
         <button type="button" class="btn ghost small self-end" id="nowBtn">Now</button>
       </div>
     </fieldset>
 
-    <fieldset class="card">
+    <fieldset class="card" data-help="wind">
       <legend>Wind</legend>
       <div class="seg" data-name="windMode">
         <button type="button" data-v="dir" class="on">Direction</button>
@@ -69,7 +69,7 @@
       </div>
     </fieldset>
 
-    <fieldset class="card">
+    <fieldset class="card" data-help="vis">
       <legend>Visibility</legend>
       <div class="seg" data-name="visMode">
         <button type="button" data-v="gt10" class="on">&gt; 10 km</button>
@@ -80,25 +80,22 @@
         <input type="text" name="visVal" inputmode="decimal" maxlength="5">
         <span class="hint" id="visHint"></span>
       </label>
+      <div class="hint" id="visRefs"></div>
     </fieldset>
 
-    <fieldset class="card">
+    <fieldset class="card" data-help="wx">
       <legend>Present weather</legend>
-      <div class="chips" id="wxChips">
-        <button type="button" data-v="nil">nil</button>
-        <button type="button" data-v="sn">sn <small>snow</small></button>
-        <button type="button" data-v="drsn">drsn <small>drifting</small></button>
-        <button type="button" data-v="blsn">blsn <small>blowing</small></button>
-        <button type="button" data-v="ic">ic <small>ice crystals</small></button>
-        <button type="button" data-v="mist">mist <small>1–5 km</small></button>
-        <button type="button" data-v="fog">fog <small>&lt; 1 km</small></button>
+      <div id="wxRows"></div>
+      <div class="row">
+        <button type="button" class="btn ghost small" id="addWx">+ Weather</button>
+        <button type="button" class="btn ghost small" id="nilWx">Nil</button>
       </div>
       <label class="f">Other / detail
         <input type="text" name="wxText" placeholder="e.g. light sn">
       </label>
     </fieldset>
 
-    <fieldset class="card">
+    <fieldset class="card" data-help="cloud">
       <legend>Cloud <span class="unit">lowest first, max 3</span></legend>
       <div id="cloudRows"></div>
       <div class="row">
@@ -108,7 +105,7 @@
       <div class="hint" id="ceilHint"></div>
     </fieldset>
 
-    <fieldset class="card">
+    <fieldset class="card" data-help="tp">
       <legend>Temperature &amp; pressure</legend>
       <div class="row">
         <label class="f">Temp <span class="unit">°C</span>
@@ -131,7 +128,7 @@
       </div>
     </fieldset>
 
-    <fieldset class="card">
+    <fieldset class="card" data-help="surface">
       <legend>Surface definition</legend>
       <div class="sub-label">Contrast</div>
       <div class="seg" data-name="contr">
@@ -149,7 +146,7 @@
       </div>
     </fieldset>
 
-    <fieldset class="card">
+    <fieldset class="card" data-help="remarks">
       <legend>Remarks</legend>
       <div class="chips small" id="rmkChips">
         <button type="button" data-t="Sun disk visible.">Sun disk visible</button>
@@ -202,7 +199,6 @@
       <label class="f grow">To<input type="date" id="expTo"></label>
     </div>
     <div class="chips small" id="expQuick"></div>
-    <label class="check"><input type="checkbox" id="expExtras" checked> Include extra columns (QNH, true wind, split cloud layers, ceiling, camp)</label>
     <p class="hint" id="expCount"></p>
     <div class="actions">
       <button type="button" class="btn ghost grow" id="shareCsv" hidden>Share CSV</button>
@@ -210,9 +206,16 @@
     </div>
   </fieldset>
   <fieldset class="card">
-    <legend>Column order</legend>
+    <legend>Columns (as on form F09)</legend>
     <p class="hint mono" id="colList"></p>
   </fieldset>
+</section>
+
+<!-- ================= GUIDE ================= -->
+<section id="view-guide" class="view">
+  <h1>Guide</h1>
+  <p class="hint">Weather obs cheat sheet (TGC-2027-F09A). Tap a section to open it.</p>
+  <div id="guideBody"></div>
 </section>
 
 <!-- ================= SETTINGS ================= -->
@@ -223,7 +226,23 @@
     <legend>Camp</legend>
     <label class="f">Camp name <input type="text" name="camp"></label>
     <label class="f">Period (form header) <input type="text" name="period" placeholder="January 2027"></label>
-    <label class="f">Position <input type="text" name="position" placeholder="S75 40, W106 00"></label>
+    <label class="f w-init">Default initials <input type="text" name="initials" maxlength="4" autocapitalize="characters"></label>
+  </fieldset>
+
+  <fieldset class="card">
+    <legend>Location</legend>
+    <button type="button" class="btn ghost small" id="gpsBtn">Use phone GPS</button>
+    <div class="hint" id="gpsOut"></div>
+    <div class="row">
+      <label class="f grow">Latitude
+        <input type="text" name="lat" placeholder="S75 40 or -75.6667">
+        <span class="hint" id="latOut"></span>
+      </label>
+      <label class="f grow">Longitude
+        <input type="text" name="lon" placeholder="W106 00 or -106.0">
+        <span class="hint" id="lonOut"></span>
+      </label>
+    </div>
     <div class="row">
       <label class="f grow">Skiway elevation
         <input type="text" name="elev" inputmode="decimal" placeholder="needed for QNH">
@@ -232,11 +251,22 @@
         <select name="elevUnit"><option value="ft">ft</option><option value="m">m</option></select>
       </label>
     </div>
-    <label class="f">Magnetic declination <span class="unit">° E positive</span>
-      <input type="text" name="decl" inputmode="decimal" placeholder="51">
-      <span class="hint">True = Magnetic + declination. Thwaites ≈ +51 (approx. — confirm with base).</span>
+    <span class="hint">Use the surveyed skiway elevation if you have it: QNH changes about 1 hPa per 30 ft.</span>
+    <div class="sub-label">Magnetic declination <span class="unit">° E positive · True = Magnetic + declination</span></div>
+    <div class="seg" data-name="declMode">
+      <button type="button" data-v="auto">From location</button>
+      <button type="button" data-v="manual">Enter manually</button>
+    </div>
+    <div class="hint big-hint" id="declAuto"></div>
+    <label class="f" id="declManualWrap">Declination <span class="unit">° (east +, west −)</span>
+      <input type="text" name="decl" inputmode="text" placeholder="51">
     </label>
-    <label class="f w-init">Default initials <input type="text" name="initials" maxlength="4" autocapitalize="characters"></label>
+  </fieldset>
+
+  <fieldset class="card">
+    <legend>Visibility reference points</legend>
+    <p class="hint">Landmarks at known distances from the observation point. Shown on the ob form and in the Guide.</p>
+    <div id="lmRows"></div>
   </fieldset>
 
   <fieldset class="card">
@@ -252,7 +282,7 @@
       </select>
     </label>
     <label class="f" id="anchorWrap"><span id="anchorLabel">Time</span> <span class="unit">UTC</span>
-      <input type="text" name="anchor" inputmode="numeric" maxlength="4" placeholder="0000">
+      <input type="text" name="anchor" inputmode="numeric" maxlength="5" placeholder="00:00">
       <span class="hint" id="anchorHint"></span>
     </label>
     <button type="button" class="btn ghost small" id="notifBtn">Enable notifications</button>
@@ -277,9 +307,11 @@
   <button data-view="ob" class="on"><span class="ti">+</span>Ob</button>
   <button data-view="log"><span class="ti">≡</span>Log</button>
   <button data-view="export"><span class="ti">⇩</span>Export</button>
+  <button data-view="guide"><span class="ti">?</span>Guide</button>
   <button data-view="settings"><span class="ti">⚙</span>Settings</button>
 </nav>
 <div class="toast" id="toast" hidden></div>
+<script src="wmm.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

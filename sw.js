@@ -1,7 +1,7 @@
 /* Offline cache for HLL Weather Obs. Bump CACHE when any file changes. */
-const CACHE = 'hll-wx-v1.0.0';
+const CACHE = 'hll-wx-v1.2.0';
 const FILES = [
-  './', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest',
+  './', 'index.html', 'app.css', 'app.js', 'wmm.js', 'manifest.webmanifest', 'img/cloud-types.jpg',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png',
   'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-600-normal.woff2',
   'fonts/barlow-condensed-latin-400-normal.woff2', 'fonts/barlow-condensed-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2'
